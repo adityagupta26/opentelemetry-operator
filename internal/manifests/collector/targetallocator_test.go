@@ -416,3 +416,20 @@ func TestTargetAllocatorMtlsForwardedWhenDisabled(t *testing.T) {
 	assert.NotNil(t, ta.Spec.Mtls)
 	assert.False(t, ta.Spec.Mtls.Enabled)
 }
+
+
+func TestTargetAllocatorAnnotationsFilter(t *testing.T) {
+	params := deploymentParams()
+	params.OtelCol.Spec.TargetAllocator.Enabled = true
+	params.OtelCol.Annotations = map[string]string{
+		"kubectl.kubernetes.io/last-applied-configuration": "secret-config",
+		"custom.io/keep": "yes",
+	}
+	params.Config.AnnotationsFilter = []string{"kubectl.kubernetes.io/last-applied-configuration"}
+
+	ta, err := TargetAllocator(params)
+	assert.NoError(t, err)
+	assert.NotNil(t, ta)
+	assert.NotContains(t, ta.Annotations, "kubectl.kubernetes.io/last-applied-configuration")
+	assert.Equal(t, "yes", ta.Annotations["custom.io/keep"])
+}
